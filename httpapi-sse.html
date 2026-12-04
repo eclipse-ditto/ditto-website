@@ -1717,6 +1717,13 @@
               
               
               
+              <li><a href="release_notes_3911.html">3.9.11</a></li>
+              
+              
+              
+              
+              
+              
               <li><a href="release_notes_3910.html">3.9.10</a></li>
               
               
@@ -2570,7 +2577,7 @@ $('#toc').on('click', 'a', function() {
 
   <p>You use Server-Sent Events (SSE) to receive real-time change notifications for digital twins and to stream search results – all through a simple, unidirectional HTTP connection.</p>
 
-<div class="bs-callout bs-callout-primary"><strong>TL;DR</strong>: Open an SSE connection to <code class="language-plaintext highlighter-rouge">/api/2/things</code> with <code class="language-plaintext highlighter-rouge">Accept: text/event-stream</code> to stream change notifications, or to <code class="language-plaintext highlighter-rouge">/api/2/search/things</code> to stream search results. Filter with <code class="language-plaintext highlighter-rouge">namespaces</code>, <code class="language-plaintext highlighter-rouge">filter</code>, <code class="language-plaintext highlighter-rouge">fields</code>, and <code class="language-plaintext highlighter-rouge">extraFields</code> parameters.</div>
+<div class="bs-callout bs-callout-primary"><strong>TL;DR</strong>: Open an SSE connection to <code class="language-plaintext highlighter-rouge">/api/2/things</code> with <code class="language-plaintext highlighter-rouge">Accept: text/event-stream</code> to stream change notifications, or to <code class="language-plaintext highlighter-rouge">/api/2/search/things</code> to stream search results. Filter with <code class="language-plaintext highlighter-rouge">namespaces</code>, <code class="language-plaintext highlighter-rouge">filter</code>, <code class="language-plaintext highlighter-rouge">change-filter</code>, <code class="language-plaintext highlighter-rouge">fields</code>, and <code class="language-plaintext highlighter-rouge">extraFields</code> parameters.</div>
 
 <h2 id="overview">Overview</h2>
 
@@ -2641,6 +2648,12 @@ up with its events. The browser <code class="language-plaintext highlighter-roug
 <p>Combine with RQL filtering to filter on enriched fields:</p>
 
 <div class="language-plaintext highlighter-rouge"><div class="highlight"><pre class="highlight"><code>http://localhost:8080/api/2/things?extraFields=attributes/location&amp;filter=eq(attributes/location,"kitchen")
+</code></pre></div></div>
+
+<p>The <code class="language-plaintext highlighter-rouge">filter</code> then matches whenever the enriched field exists. To filter on what was actually changed, use the
+<a href="basic-changenotifications.html#filter-by-change"><code class="language-plaintext highlighter-rouge">change-filter</code></a> parameter, which never sees enriched fields:</p>
+
+<div class="language-plaintext highlighter-rouge"><div class="highlight"><pre class="highlight"><code>http://localhost:8080/api/2/things?extraFields=features/temperature&amp;change-filter=exists(features/temperature)
 </code></pre></div></div>
 
 <p>When using both <code class="language-plaintext highlighter-rouge">fields</code> and <code class="language-plaintext highlighter-rouge">extraFields</code>, include the extra fields in the <code class="language-plaintext highlighter-rouge">fields</code> list if you want them in the response:</p>
@@ -2805,7 +2818,7 @@ id:ditto:device7155
 
 <p>When an SSE session for change notifications or messages ends, the gateway logs one <code class="language-plaintext highlighter-rouge">INFO</code> summary of it, e.g.:</p>
 
-<div class="language-plaintext highlighter-rouge"><div class="highlight"><pre class="highlight"><code>SSE session on &lt;/api/2/things&gt; ended after &lt;834s&gt;: received &lt;120&gt;, targeted &lt;42&gt;, filtered out &lt;30&gt;, enrichment failed &lt;0&gt;, delivered &lt;12&gt; events.
+<div class="language-plaintext highlighter-rouge"><div class="highlight"><pre class="highlight"><code>SSE session on &lt;/api/2/things&gt; ended after &lt;834s&gt;: received &lt;42&gt;, targeted &lt;42&gt;, filtered out &lt;30&gt;, enrichment failed &lt;0&gt;, delivered &lt;12&gt; events.
 </code></pre></div></div>
 
 <p>The details are also added as MDC entries, so that log tooling with structured (e.g. JSON) logs can aggregate them,
@@ -2853,7 +2866,7 @@ for example per client:</p>
     </tr>
     <tr>
       <td><code class="language-plaintext highlighter-rouge">sse-received</code></td>
-      <td>signals which reached the session’s stream (the subscriber may read them)</td>
+      <td>signals for the requested thing IDs and namespaces which the subscriber may read</td>
     </tr>
     <tr>
       <td><code class="language-plaintext highlighter-rouge">sse-targeted</code></td>
@@ -2916,7 +2929,7 @@ To turn it off, set the log level of the logger
                     </div>
                     <p class="notice">
                         &copy;2026 Eclipse Ditto™.
-                         Site last generated: Nov 25, 2026 <br />
+                         Site last generated: Dec 4, 2026 <br />
                     </p>
                     <div class="quickLinks">
                         <a href="https://www.eclipse.org/legal/privacy.php" target="_blank">

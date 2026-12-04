@@ -1717,6 +1717,13 @@
               
               
               
+              <li><a href="release_notes_3911.html">3.9.11</a></li>
+              
+              
+              
+              
+              
+              
               <li><a href="release_notes_3910.html">3.9.10</a></li>
               
               
@@ -2642,7 +2649,8 @@ namespaces:</p>
 </ul>
 
 <div class="alert alert-info" role="alert"><i class="fa fa-info-circle"></i> <b>Note:</b> The RQL filter applies to the <em>modified</em> data by default. Unchanged data is only
-considered when it has been <a href="basic-enrichment.html">enriched via extraFields</a>.</div>
+considered when it has been <a href="basic-enrichment.html">enriched via extraFields</a>. Use the
+<a href="#filter-by-change">change filter</a> to filter on the modified data regardless of <code class="language-plaintext highlighter-rouge">extraFields</code>.</div>
 
 <h3 id="examples">Examples</h3>
 
@@ -2667,6 +2675,41 @@ considered when it has been <a href="basic-enrichment.html">enriched via extraFi
 </code></pre></div></div>
 
 <p>See the full <a href="basic-rql.html">RQL expression reference</a> for the complete query language.</p>
+
+<h3 id="filter-by-change">Filter by change</h3>
+
+<p>As soon as a path is selected via <a href="basic-enrichment.html"><code class="language-plaintext highlighter-rouge">extraFields</code></a>, a <code class="language-plaintext highlighter-rouge">filter</code> term on that path no longer
+tells whether it was <em>changed</em>, only whether it <em>exists in the current Thing</em>. The <code class="language-plaintext highlighter-rouge">change-filter</code> parameter
+holds a second RQL expression which is always evaluated against the modified data only – the Thing data carried
+by the event itself – and never sees enriched fields. Both may be given and must match (AND).</p>
+
+<p>For example, only receive events which actually modified the “temperature” feature, while the Thing is located
+in the kitchen, and get the complete feature with each event:</p>
+
+<div class="language-text highlighter-rouge"><div class="highlight"><pre class="highlight"><code>change-filter=exists(features/temperature)&amp;filter=eq(attributes/location,"Kitchen")&amp;extraFields=features/temperature,attributes/location
+</code></pre></div></div>
+
+<p>With <code class="language-plaintext highlighter-rouge">filter=exists(features/temperature)</code> instead, every event of a Thing which has a “temperature” feature
+would be delivered, because the enriched feature always exists.</p>
+
+<p><code class="language-plaintext highlighter-rouge">change-filter</code> is supported for twin events by the WebSocket API, SSE and connection target topics, and for
+live events by the WebSocket API and connection target topics. It resolves the <code class="language-plaintext highlighter-rouge">topic:</code>, <code class="language-plaintext highlighter-rouge">entity:</code>, <code class="language-plaintext highlighter-rouge">thing:</code>,
+<code class="language-plaintext highlighter-rouge">feature:</code>, <code class="language-plaintext highlighter-rouge">resource:</code> and <code class="language-plaintext highlighter-rouge">time:</code> placeholders; a term on any other placeholder, e.g. <code class="language-plaintext highlighter-rouge">header:</code>, is rejected with
+status <code class="language-plaintext highlighter-rouge">400</code>. Like <code class="language-plaintext highlighter-rouge">filter</code>, it only sees the fields the subscriber may read.
+Without <code class="language-plaintext highlighter-rouge">extraFields</code> it sees the same Thing data as <code class="language-plaintext highlighter-rouge">filter</code>, except for events which carry no Thing data (see
+below): <code class="language-plaintext highlighter-rouge">change-filter</code> evaluates them against a Thing with only its <code class="language-plaintext highlighter-rouge">thingId</code>, <code class="language-plaintext highlighter-rouge">_revision</code> and <code class="language-plaintext highlighter-rouge">_modified</code>, so that
+placeholder terms and terms on these fields still apply, while the <code class="language-plaintext highlighter-rouge">filter</code> of a connection target drops them. It is rejected for messages and live commands, which carry no Thing
+data – use <code class="language-plaintext highlighter-rouge">filter</code> there – and for policy announcements on the WebSocket API.
+Events of <code class="language-plaintext highlighter-rouge">PATCH</code> requests (<code class="language-plaintext highlighter-rouge">merged</code>) are matched by the merged payload, so
+<code class="language-plaintext highlighter-rouge">change-filter=exists(features/temperature)</code> also works where <code class="language-plaintext highlighter-rouge">resource:path</code> is just <code class="language-plaintext highlighter-rouge">/</code>.</p>
+
+<div class="alert alert-info" role="alert"><i class="fa fa-info-circle"></i> <b>Note:</b> A deletion carries no Thing data: a <code class="language-plaintext highlighter-rouge">deleted</code> event (e.g. of a feature or a property)
+is not visible to data terms such as <code class="language-plaintext highlighter-rouge">exists(...)</code>, and a property set to <code class="language-plaintext highlighter-rouge">null</code> by a merge is not visible on its own
+path (<code class="language-plaintext highlighter-rouge">exists(features/temperature/properties/value)</code>), only its parent objects are. Changes of a feature’s
+definition carry no Thing data either. To also be notified about those, add a placeholder term, e.g.
+<code class="language-plaintext highlighter-rouge">change-filter=or(exists(features/temperature),and(eq(topic:action,'deleted'),like(resource:path,'/features/temperature*')))</code>.
+This does not cover a feature removed by a merge on a higher level, e.g. <code class="language-plaintext highlighter-rouge">PATCH /things/{thingId}</code> with
+<code class="language-plaintext highlighter-rouge">{"features":{"temperature":null}}</code>: its <code class="language-plaintext highlighter-rouge">merged</code> event at <code class="language-plaintext highlighter-rouge">resource:path</code> <code class="language-plaintext highlighter-rouge">/</code> matches none of the terms.</div>
 
 <h3 id="filter-by-placeholder-pipeline-connections-only">Filter by placeholder pipeline (connections only)</h3>
 
@@ -2720,7 +2763,7 @@ This is not available for the WebSocket API or SSE, which only support the names
                     </div>
                     <p class="notice">
                         &copy;2026 Eclipse Ditto™.
-                         Site last generated: Nov 25, 2026 <br />
+                         Site last generated: Dec 4, 2026 <br />
                     </p>
                     <div class="quickLinks">
                         <a href="https://www.eclipse.org/legal/privacy.php" target="_blank">

@@ -1717,6 +1717,13 @@
               
               
               
+              <li><a href="release_notes_3911.html">3.9.11</a></li>
+              
+              
+              
+              
+              
+              
               <li><a href="release_notes_3910.html">3.9.10</a></li>
               
               
@@ -2890,7 +2897,8 @@ special header mapping keys. See <a href="connectivity-response-diversion.html">
 
 <p>You define which message types to publish via the <code class="language-plaintext highlighter-rouge">topics</code> array. You can filter by
 <a href="basic-changenotifications.html#filter-by-namespace">namespaces</a>,
-<a href="basic-changenotifications.html#filter-by-rql-expression">RQL expressions</a> and
+<a href="basic-changenotifications.html#filter-by-rql-expression">RQL expressions</a>,
+<a href="basic-changenotifications.html#filter-by-change">changes</a> and
 <a href="#filtering-with-placeholder-functions">placeholder pipelines</a>:</p>
 
 <table>
@@ -2899,6 +2907,7 @@ special header mapping keys. See <a href="connectivity-response-diversion.html">
       <th>Topic</th>
       <th style="text-align: center">Namespace filter</th>
       <th style="text-align: center">RQL <code class="language-plaintext highlighter-rouge">filter</code></th>
+      <th style="text-align: center">RQL <code class="language-plaintext highlighter-rouge">change-filter</code></th>
       <th style="text-align: center"><code class="language-plaintext highlighter-rouge">fn-filter</code></th>
     </tr>
   </thead>
@@ -2908,21 +2917,25 @@ special header mapping keys. See <a href="connectivity-response-diversion.html">
       <td style="text-align: center">✔</td>
       <td style="text-align: center">✔</td>
       <td style="text-align: center">✔</td>
+      <td style="text-align: center">✔</td>
     </tr>
     <tr>
       <td><code class="language-plaintext highlighter-rouge">_/_/things/live/messages</code></td>
       <td style="text-align: center">✔</td>
       <td style="text-align: center">✔</td>
+      <td style="text-align: center">❌</td>
       <td style="text-align: center">✔</td>
     </tr>
     <tr>
       <td><code class="language-plaintext highlighter-rouge">_/_/things/live/commands</code></td>
       <td style="text-align: center">✔</td>
       <td style="text-align: center">❌</td>
+      <td style="text-align: center">❌</td>
       <td style="text-align: center">✔</td>
     </tr>
     <tr>
       <td><code class="language-plaintext highlighter-rouge">_/_/things/live/events</code></td>
+      <td style="text-align: center">✔</td>
       <td style="text-align: center">✔</td>
       <td style="text-align: center">✔</td>
       <td style="text-align: center">✔</td>
@@ -2932,9 +2945,11 @@ special header mapping keys. See <a href="connectivity-response-diversion.html">
       <td style="text-align: center">✔</td>
       <td style="text-align: center">❌</td>
       <td style="text-align: center">❌</td>
+      <td style="text-align: center">❌</td>
     </tr>
     <tr>
       <td><code class="language-plaintext highlighter-rouge">_/_/connections/announcements</code></td>
+      <td style="text-align: center">❌</td>
       <td style="text-align: center">❌</td>
       <td style="text-align: center">❌</td>
       <td style="text-align: center">❌</td>
@@ -2943,11 +2958,35 @@ special header mapping keys. See <a href="connectivity-response-diversion.html">
 </table>
 
 <p>Filter parameters use HTTP query parameter syntax (<code class="language-plaintext highlighter-rouge">?</code> for the first, <code class="language-plaintext highlighter-rouge">&amp;</code> for subsequent). A topic may carry
-one <code class="language-plaintext highlighter-rouge">filter</code> parameter holding an <a href="basic-rql.html">RQL expression</a> and any number of <code class="language-plaintext highlighter-rouge">fn-filter</code> parameters,
-each holding a placeholder pipeline expression (see
+one <code class="language-plaintext highlighter-rouge">filter</code> and one <code class="language-plaintext highlighter-rouge">change-filter</code> parameter, each holding an <a href="basic-rql.html">RQL expression</a>, and any number
+of <code class="language-plaintext highlighter-rouge">fn-filter</code> parameters, each holding a placeholder pipeline expression (see
 <a href="#filtering-with-placeholder-functions">filtering with placeholder functions</a> below). The parameter <strong>name</strong>
-tells the two apart – <code class="language-plaintext highlighter-rouge">filter</code> is always RQL, <code class="language-plaintext highlighter-rouge">fn-filter</code> is always a placeholder pipeline. <strong>All</strong> given
-filters must match for a signal to be published (<strong>AND</strong> semantics).</p>
+determines the meaning – <code class="language-plaintext highlighter-rouge">filter</code> and <code class="language-plaintext highlighter-rouge">change-filter</code> are always RQL, <code class="language-plaintext highlighter-rouge">fn-filter</code> is always a placeholder
+pipeline. <strong>All</strong> given filters must match for a signal to be published (<strong>AND</strong> semantics). They differ in the
+data they see:</p>
+
+<table>
+  <thead>
+    <tr>
+      <th>Parameter</th>
+      <th>Evaluated against</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code class="language-plaintext highlighter-rouge">change-filter</code></td>
+      <td>the Thing data carried by the signal only (<em>what changed</em>)</td>
+    </tr>
+    <tr>
+      <td><code class="language-plaintext highlighter-rouge">filter</code></td>
+      <td>the Thing data carried by the signal merged with the enriched <code class="language-plaintext highlighter-rouge">extraFields</code> (<em>current state</em>)</td>
+    </tr>
+    <tr>
+      <td><code class="language-plaintext highlighter-rouge">fn-filter</code></td>
+      <td>the placeholders of the signal, e.g. headers, topic and resource (<em>signal metadata</em>)</td>
+    </tr>
+  </tbody>
+</table>
 
 <p>Write the filter expressions as shown in the examples: <code class="language-plaintext highlighter-rouge">|</code>, <code class="language-plaintext highlighter-rouge">'</code>, <code class="language-plaintext highlighter-rouge">"</code>, <code class="language-plaintext highlighter-rouge">,</code>, <code class="language-plaintext highlighter-rouge">(</code>, <code class="language-plaintext highlighter-rouge">)</code>, <code class="language-plaintext highlighter-rouge">:</code>, <code class="language-plaintext highlighter-rouge">*</code>, <code class="language-plaintext highlighter-rouge">?</code> and <code class="language-plaintext highlighter-rouge">=</code> need
 no URL-encoding. Parameter values are URL-decoded when a topic string is parsed (e.g. <code class="language-plaintext highlighter-rouge">%7C</code> becomes a literal
@@ -2962,6 +3001,7 @@ They are stored in this encoded form, so the filter stays the same when the conn
   </span><span class="nl">"topics"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="w">
     </span><span class="s2">"_/_/things/twin/events?namespaces=org.eclipse.ditto&amp;filter=gt(attributes/counter,42)"</span><span class="p">,</span><span class="w">
     </span><span class="s2">"_/_/things/twin/events?extraFields=attributes/placement&amp;filter=gt(attributes/placement,'Kitchen')"</span><span class="p">,</span><span class="w">
+    </span><span class="s2">"_/_/things/twin/events?extraFields=features/temperature&amp;change-filter=exists(features/temperature)"</span><span class="p">,</span><span class="w">
     </span><span class="s2">"_/_/things/live/messages?namespaces=org.eclipse.ditto"</span><span class="p">,</span><span class="w">
     </span><span class="s2">"_/_/things/live/commands?fn-filter=resource:path|fn:filter('like','/attributes/*')"</span><span class="w">
   </span><span class="p">],</span><span class="w">
@@ -2971,7 +3011,7 @@ They are stored in this encoded form, so the filter stays the same when the conn
 
 <p>If a target’s <code class="language-plaintext highlighter-rouge">topics</code> array lists several topic entries, they are evaluated independently and
 combined with <strong>OR</strong> semantics – a signal is published (once) as soon as it matches <em>any one</em> listed
-topic (each with its own <code class="language-plaintext highlighter-rouge">namespaces</code>, <code class="language-plaintext highlighter-rouge">filter</code> and <code class="language-plaintext highlighter-rouge">fn-filter</code> parameters).</p>
+topic (each with its own <code class="language-plaintext highlighter-rouge">namespaces</code>, <code class="language-plaintext highlighter-rouge">filter</code>, <code class="language-plaintext highlighter-rouge">change-filter</code> and <code class="language-plaintext highlighter-rouge">fn-filter</code> parameters).</p>
 
 <h3 id="filtering-with-placeholder-functions">Filtering with placeholder functions</h3>
 
@@ -3436,7 +3476,7 @@ for setup instructions.</p>
                     </div>
                     <p class="notice">
                         &copy;2026 Eclipse Ditto™.
-                         Site last generated: Nov 25, 2026 <br />
+                         Site last generated: Dec 4, 2026 <br />
                     </p>
                     <div class="quickLinks">
                         <a href="https://www.eclipse.org/legal/privacy.php" target="_blank">
