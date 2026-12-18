@@ -1,6 +1,6 @@
 # Release notes 1.5.0
 
-Ditto **1.5.0** is API and [binary compatible](https://github.com/eclipse-ditto/ditto/blob/master/documentation/src/main/resources/architecture/DADR-0005-semantic-versioning.md)
+Ditto **1.5.0** is API and [binary compatible](https://github.com/eclipse-ditto/ditto/blob/main/documentation/src/main/resources/architecture/DADR-0005-semantic-versioning.md)
 to prior Eclipse Ditto 1.x versions.
 
 ## Changelog
@@ -120,4 +120,4 @@ Previously, this hostname was automatically set to `mongodb` (which is the hostn
 This now has to be manually done via the environment variable `MONGO_DB_HOSTNAME`.
 
 The default `docker-compose.yaml` was also adjusted accordingly: 
-[docker-compose.yml](https://github.com/eclipse-ditto/ditto/blob/master/deployment/docker/docker-compose.yml)
+[docker-compose.yml](https://github.com/eclipse-ditto/ditto/blob/main/deployment/docker/docker-compose.yml)

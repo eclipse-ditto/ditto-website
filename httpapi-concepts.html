@@ -1717,6 +1717,13 @@
               
               
               
+              <li><a href="release_notes_3912.html">3.9.12</a></li>
+              
+              
+              
+              
+              
+              
               <li><a href="release_notes_3911.html">3.9.11</a></li>
               
               
@@ -1795,6 +1802,13 @@
               
               
               <li><a href="release_notes_390.html">3.9.0</a></li>
+              
+              
+              
+              
+              
+              
+              <li><a href="release_notes_3817.html">3.8.17</a></li>
               
               
               
@@ -2567,7 +2581,7 @@ $('#toc').on('click', 'a', function() {
     
     
 
-    <a target="_blank" href="https://github.com/eclipse/ditto/edit/master/documentation/src/main/resources/pages/ditto/httpapi-concepts.md" class="btn btn-default githubEditButton" role="button"><i class="fa fa-github fa-lg"></i> Edit this page</a>
+    <a target="_blank" href="https://github.com/eclipse-ditto/ditto/edit/main/documentation/src/main/resources/pages/ditto/httpapi-concepts.md" class="btn btn-default githubEditButton" role="button"><i class="fa fa-github fa-lg"></i> Edit this page</a>
 
     
     
@@ -2761,6 +2775,15 @@ Thing with <code class="language-plaintext highlighter-rouge">PUT .../things/{th
 
 <div class="language-json highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="kc">true</span><span class="w">
 </span></code></pre></div></div>
+
+<p>The response contains the requested value as it would be part of the full <code class="language-plaintext highlighter-rouge">Thing</code> you may read according to the
+<a href="basic-policy.html">Policy</a>: if you may read only some fields of a JSON object, the response contains only those
+fields. This also applies to JSON objects in an array: the response contains the array with only the fields of its
+objects you may read. A string, number, boolean or <code class="language-plaintext highlighter-rouge">null</code> value cannot be returned partially: it is returned only if
+you may read it completely, i.e. if <code class="language-plaintext highlighter-rouge">READ</code> is granted on its path or above it. A <code class="language-plaintext highlighter-rouge">READ</code> permission granted only on
+paths <em>below</em> such a value (e.g. on <code class="language-plaintext highlighter-rouge">thing:/features/lamp/properties/on/x</code>) or on an array element (e.g. on
+<code class="language-plaintext highlighter-rouge">thing:/attributes/tags/0</code>) does not allow reading it. If you may read nothing of a requested value which is not a JSON
+object, the request is answered with status <code class="language-plaintext highlighter-rouge">404</code>, as for a value you may not read at all.</p>
 
 <h3 id="field-selectors">Field selectors</h3>
 
@@ -3029,6 +3052,22 @@ value, removes the pressure unit, and adds a new <code class="language-plaintext
 
 <p>The <code class="language-plaintext highlighter-rouge">skip-minimizing-merge</code> option for <code class="language-plaintext highlighter-rouge">if-equal</code> is particularly useful for reducing MongoDB storage and event payload when redundant data is sent frequently.</p>
 
+<h3 id="resources-you-may-not-read-completely">Resources you may not read completely</h3>
+
+<p>The entity-tag of a sub-resource is calculated from all of its fields. If you may not read a sub-resource completely
+(for example <code class="language-plaintext highlighter-rouge">.../features/{featureId}/properties</code> with READ on a single property, a property you may only write,
+or <code class="language-plaintext highlighter-rouge">/policies/{policyId}/entries</code> with READ on a single policy entry), Ditto therefore:</p>
+
+<ul>
+  <li>does not include an <code class="language-plaintext highlighter-rouge">ETag</code> in the response (also for a <code class="language-plaintext highlighter-rouge">PATCH</code> of a Thing sub-resource and for a <code class="language-plaintext highlighter-rouge">PUT</code> of the
+<code class="language-plaintext highlighter-rouge">entries</code> of a policy import, whose entity-tag is calculated from the complete policy import),</li>
+  <li>ignores <code class="language-plaintext highlighter-rouge">If-Match</code> and <code class="language-plaintext highlighter-rouge">If-None-Match</code> with entity-tags on reads, and rejects them with <code class="language-plaintext highlighter-rouge">412</code> on writes,</li>
+  <li>ignores <code class="language-plaintext highlighter-rouge">if-equal</code>, so the default <code class="language-plaintext highlighter-rouge">update</code> applies (also for requests on the Thing or Policy itself).</li>
+</ul>
+
+<p>The wildcard <code class="language-plaintext highlighter-rouge">*</code> in <code class="language-plaintext highlighter-rouge">If-Match</code> and <code class="language-plaintext highlighter-rouge">If-None-Match</code> is still supported, and the <code class="language-plaintext highlighter-rouge">"rev:&lt;revision&gt;"</code> entity-tag of
+the Thing or Policy itself is not affected.</p>
+
 <p>Ditto always provides strong entity-tags. See <a href="basic-conditional-requests.html">Conditional Requests</a> for using the <code class="language-plaintext highlighter-rouge">condition</code> header with RQL expressions.</p>
 
 <h3 id="exempted-fields">Exempted fields</h3>
@@ -3157,7 +3196,7 @@ If-Match: "rev:2"
                     </div>
                     <p class="notice">
                         &copy;2026 Eclipse Ditto™.
-                         Site last generated: Dec 4, 2026 <br />
+                         Site last generated: Dec 18, 2026 <br />
                     </p>
                     <div class="quickLinks">
                         <a href="https://www.eclipse.org/legal/privacy.php" target="_blank">

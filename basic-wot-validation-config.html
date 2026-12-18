@@ -1717,6 +1717,13 @@
               
               
               
+              <li><a href="release_notes_3912.html">3.9.12</a></li>
+              
+              
+              
+              
+              
+              
               <li><a href="release_notes_3911.html">3.9.11</a></li>
               
               
@@ -1795,6 +1802,13 @@
               
               
               <li><a href="release_notes_390.html">3.9.0</a></li>
+              
+              
+              
+              
+              
+              
+              <li><a href="release_notes_3817.html">3.8.17</a></li>
               
               
               
@@ -2567,7 +2581,7 @@ $('#toc').on('click', 'a', function() {
     
     
 
-    <a target="_blank" href="https://github.com/eclipse/ditto/edit/master/documentation/src/main/resources/pages/ditto/basic-wot-validation-config.md" class="btn btn-default githubEditButton" role="button"><i class="fa fa-github fa-lg"></i> Edit this page</a>
+    <a target="_blank" href="https://github.com/eclipse-ditto/ditto/edit/main/documentation/src/main/resources/pages/ditto/basic-wot-validation-config.md" class="btn btn-default githubEditButton" role="button"><i class="fa fa-github fa-lg"></i> Edit this page</a>
 
     
     
@@ -2752,6 +2766,57 @@ Content-Type: application/json
   </tbody>
 </table>
 
+<h3 id="accept-writes-matching-an-alternative-thing-model-during-a-migration">Accept writes matching an alternative Thing model during a migration</h3>
+
+<p>Relaxing validation with <code class="language-plaintext highlighter-rouge">log-warning-instead-of-failing-api-calls</code> accepts <em>any</em> payload. To instead accept only
+payloads which fully match another published Thing model, list it in <code class="language-plaintext highlighter-rouge">alternative-thing-definitions</code>.
+This example lets Things still on version <code class="language-plaintext highlighter-rouge">8.0.0</code> already accept writes shaped like version <code class="language-plaintext highlighter-rouge">9.1.0</code>:</p>
+
+<div class="language-http highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="err">PUT /devops/wot/config/dynamicConfigs/lora-gateway-8.0.0
+Content-Type: application/json
+
+{
+  "scope-id": "lora-gateway-8.0.0",
+  "validation-context": {
+    "thing-definition-patterns": [
+      "^https://models\\.example\\.com/gateway/lora-gateway-8\\.0\\.0\\.tm\\.jsonld$"
+    ]
+  },
+  "config-overrides": {
+    "alternative-thing-definitions": [
+      "https://models.example.com/gateway/lora-gateway-9.1.0.tm.jsonld"
+    ]
+  }
+}
+</span></code></pre></div></div>
+
+<p>A write is first validated against the Thing’s own definition. Only if that fails with a payload validation error,
+it is validated against each alternative in turn and accepted as soon as one of them fully passes.
+If all of them fail, the error of the Thing’s own definition is returned.</p>
+
+<ul>
+  <li><strong>Exact source version</strong> – a section must define <code class="language-plaintext highlighter-rouge">thing-definition-patterns</code>. Use one section per source version,
+so that each entry can be removed as soon as no Thing uses that version anymore.</li>
+  <li><strong>No chaining</strong> – alternatives are only looked up for the Thing’s own definition: <code class="language-plaintext highlighter-rouge">8.0.0 → 9.0.0</code> and
+<code class="language-plaintext highlighter-rouge">9.0.0 → 9.1.0</code> do not let a Thing on <code class="language-plaintext highlighter-rouge">8.0.0</code> accept <code class="language-plaintext highlighter-rouge">9.1.0</code>.</li>
+  <li><strong>Forward only</strong> – a Thing already migrated to <code class="language-plaintext highlighter-rouge">9.1.0</code> does not accept <code class="language-plaintext highlighter-rouge">8.0.0</code>-shaped writes unless a section
+for <code class="language-plaintext highlighter-rouge">9.1.0</code> lists <code class="language-plaintext highlighter-rouge">8.0.0</code> as alternative.</li>
+  <li><strong>Combined</strong> – if several sections match, their alternatives are combined.</li>
+  <li><strong>Features</strong> – Feature-level writes are validated against the alternative Thing model’s submodel whose instance
+name equals the Feature ID. If the alternative does not model that Feature, it does not accept the write, except for
+deleting the whole Feature.</li>
+  <li><strong>Definition changes</strong> – a write which sets the Thing’s definition or a Feature’s definition is only validated
+against the new definition, never against alternatives.</li>
+  <li><strong>Writes only</strong> – message payloads (action input and output, event data) are always validated against the Thing’s
+own definition.</li>
+  <li><strong>Merge (PATCH)</strong> – against an alternative, only the attributes and Feature properties changed by the patch are
+validated, not the complete merged Thing.</li>
+  <li>Failures to resolve a model are not retried against alternatives.</li>
+</ul>
+
+<p>Every write accepted via an alternative is logged at <code class="language-plaintext highlighter-rouge">INFO</code> with its correlation ID and counted in the metric
+<code class="language-plaintext highlighter-rouge">wot_validation_accepted_by_alternative</code>, tagged with <code class="language-plaintext highlighter-rouge">thing_definition</code> and <code class="language-plaintext highlighter-rouge">alternative_thing_definition</code>.</p>
+
 <h2 id="technical-details">Technical details</h2>
 
 <h3 id="distributed-state-and-recovery">Distributed state and recovery</h3>
@@ -2799,7 +2864,7 @@ Content-Type: application/json
                     </div>
                     <p class="notice">
                         &copy;2026 Eclipse Ditto™.
-                         Site last generated: Dec 4, 2026 <br />
+                         Site last generated: Dec 18, 2026 <br />
                     </p>
                     <div class="quickLinks">
                         <a href="https://www.eclipse.org/legal/privacy.php" target="_blank">

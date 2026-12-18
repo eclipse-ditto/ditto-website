@@ -1,6 +1,6 @@
 # Release notes 2.2.0
 
-Ditto **2.2.0** is API and [binary compatible](https://github.com/eclipse-ditto/ditto/blob/master/documentation/src/main/resources/architecture/DADR-0005-semantic-versioning.md)
+Ditto **2.2.0** is API and [binary compatible](https://github.com/eclipse-ditto/ditto/blob/main/documentation/src/main/resources/architecture/DADR-0005-semantic-versioning.md)
 to prior Eclipse Ditto 2.x versions.
 
 ## Changelog
@@ -98,7 +98,7 @@ No mentionable changes/enhancements/bugfixes.
 
 ### Ditto JavaScript SDK
 
-See separate [Changelog](https://github.com/eclipse-ditto/ditto-clients/blob/master/javascript/CHANGELOG.md) of JS client.
+See separate [Changelog](https://github.com/eclipse-ditto/ditto-clients/blob/main/javascript/CHANGELOG.md) of JS client.
 
 
 ## Roadmap

@@ -1717,6 +1717,13 @@
               
               
               
+              <li><a href="release_notes_3912.html">3.9.12</a></li>
+              
+              
+              
+              
+              
+              
               <li><a href="release_notes_3911.html">3.9.11</a></li>
               
               
@@ -1795,6 +1802,13 @@
               
               
               <li><a href="release_notes_390.html">3.9.0</a></li>
+              
+              
+              
+              
+              
+              
+              <li><a href="release_notes_3817.html">3.8.17</a></li>
               
               
               
@@ -2567,7 +2581,7 @@ $('#toc').on('click', 'a', function() {
     
     
 
-    <a target="_blank" href="https://github.com/eclipse/ditto/edit/master/documentation/src/main/resources/pages/ditto/operating-security-hardening.md" class="btn btn-default githubEditButton" role="button"><i class="fa fa-github fa-lg"></i> Edit this page</a>
+    <a target="_blank" href="https://github.com/eclipse-ditto/ditto/edit/main/documentation/src/main/resources/pages/ditto/operating-security-hardening.md" class="btn btn-default githubEditButton" role="button"><i class="fa fa-github fa-lg"></i> Edit this page</a>
 
     
     
@@ -2614,7 +2628,7 @@ below is mostly about keeping that boundary intact.</p>
   <li><code class="language-plaintext highlighter-rouge">[ ]</code> <a href="#3-network-isolation-kubernetes">Network isolation</a> — in Kubernetes, restrict pod-to-pod traffic with <code class="language-plaintext highlighter-rouge">NetworkPolicy</code> so only the ingress reaches the gateway, and the Pekko / DevOps / status ports stay internal.</li>
   <li><code class="language-plaintext highlighter-rouge">[ ]</code> <a href="#4-authentication">Authentication</a> — prefer OpenID Connect (JWT) with short token lifetimes for end users; remember the client must refresh WebSocket tokens before expiry.</li>
   <li><code class="language-plaintext highlighter-rouge">[ ]</code> <a href="#5-devops-and-status-endpoints">DevOps &amp; status endpoints</a> — secure with OAuth2 (first choice, else rotated basic-auth secrets), keep them off public ingress, and keep secrets out of retrievable config.</li>
-  <li><code class="language-plaintext highlighter-rouge">[ ]</code> <a href="#6-error-responses-and-information-disclosure">Error responses</a> — keep production log and error verbosity appropriate (stack traces are already suppressed in API responses) and strip version/topology headers at the proxy.</li>
+  <li><code class="language-plaintext highlighter-rouge">[ ]</code> <a href="#6-error-responses-and-information-disclosure">Error responses</a> — keep production log and error verbosity appropriate (stack traces are already suppressed in API responses), strip version/topology headers at the proxy, and make sure <a href="#request-headers-forwarded-with-commands">no credential or identity headers are forwarded</a> into events and messages.</li>
   <li><code class="language-plaintext highlighter-rouge">[ ]</code> <a href="#7-policy-design">Policy design</a> — follow least-privilege; use <code class="language-plaintext highlighter-rouge">importable = never</code> for entries that must never be shared and review <code class="language-plaintext highlighter-rouge">WRITE</code> on <code class="language-plaintext highlighter-rouge">policy:/</code>.</li>
   <li><code class="language-plaintext highlighter-rouge">[ ]</code> <a href="#8-transport-security-tls">Transport security</a> — terminate TLS at the ingress and use TLS for MongoDB and connectivity targets.</li>
   <li><code class="language-plaintext highlighter-rouge">[ ]</code> <a href="#9-rate-limiting-and-abuse-protection">Rate limiting</a> — enforce rate limiting at the proxy for <code class="language-plaintext highlighter-rouge">/devops</code>, <code class="language-plaintext highlighter-rouge">/status</code>, and the authenticated API (Ditto has no built-in brute-force protection).</li>
@@ -2824,6 +2838,63 @@ overwrite <code class="language-plaintext highlighter-rouge">Server</code> and a
 version or internal service names for reconnaissance.</li>
 </ul>
 
+<h4 id="request-headers-forwarded-with-commands">Request headers forwarded with commands</h4>
+
+<p>Ditto forwards <a href="protocol-specification.html#custom-headers">custom headers</a> of an API request with the
+command: they end up in the events and live messages it causes, which are delivered to <strong>every subscriber
+allowed to read them</strong> (WebSocket sessions, connections using the Ditto Protocol), and in responses. A
+header added by a browser or by a reverse proxy in front of Ditto is such a custom header, too, unless the
+gateway is configured to ignore it.</p>
+
+<p>The gateway therefore ignores the following request headers by default (configuration
+<code class="language-plaintext highlighter-rouge">ditto.protocol.blocklist</code> of the gateway):</p>
+
+<ul>
+  <li><strong>Credentials:</strong> <code class="language-plaintext highlighter-rouge">cookie</code>, <code class="language-plaintext highlighter-rouge">proxy-authorization</code> (e.g. the session cookie of an authenticating proxy;
+<code class="language-plaintext highlighter-rouge">authorization</code> is never forwarded)</li>
+  <li><strong>Identity set by a <a href="#model-a-reverse-proxy-with-pre-authentication">pre-authenticating proxy</a>:</strong>
+<code class="language-plaintext highlighter-rouge">x-ditto-pre-authenticated</code></li>
+  <li><strong>Network address and identity added by reverse proxies, load balancers and CDNs:</strong> <code class="language-plaintext highlighter-rouge">forwarded</code>,
+<code class="language-plaintext highlighter-rouge">x-forwarded-for</code>, <code class="language-plaintext highlighter-rouge">x-forwarded-host</code>, <code class="language-plaintext highlighter-rouge">x-forwarded-port</code>, <code class="language-plaintext highlighter-rouge">x-forwarded-proto</code>, <code class="language-plaintext highlighter-rouge">x-forwarded-scheme</code>,
+<code class="language-plaintext highlighter-rouge">x-forwarded-user</code>, <code class="language-plaintext highlighter-rouge">x-original-forwarded-for</code>, <code class="language-plaintext highlighter-rouge">x-real-ip</code>, <code class="language-plaintext highlighter-rouge">true-client-ip</code>, <code class="language-plaintext highlighter-rouge">cf-connecting-ip</code></li>
+  <li><strong>Client certificate passed on by TLS terminating proxies</strong> (Envoy / Istio, ingress-nginx):
+<code class="language-plaintext highlighter-rouge">x-forwarded-client-cert</code>, <code class="language-plaintext highlighter-rouge">ssl-client-cert</code>, <code class="language-plaintext highlighter-rouge">ssl-client-subject-dn</code>, <code class="language-plaintext highlighter-rouge">ssl-client-issuer-dn</code>,
+<code class="language-plaintext highlighter-rouge">ssl-client-verify</code></li>
+  <li><strong>Tokens and identity added by authenticating proxies:</strong>
+    <ul>
+      <li>oauth2-proxy: <code class="language-plaintext highlighter-rouge">x-forwarded-access-token</code>, <code class="language-plaintext highlighter-rouge">x-forwarded-email</code>, <code class="language-plaintext highlighter-rouge">x-forwarded-groups</code>,
+<code class="language-plaintext highlighter-rouge">x-forwarded-preferred-username</code>, <code class="language-plaintext highlighter-rouge">x-auth-request-access-token</code>, <code class="language-plaintext highlighter-rouge">x-auth-request-email</code>,
+<code class="language-plaintext highlighter-rouge">x-auth-request-groups</code>, <code class="language-plaintext highlighter-rouge">x-auth-request-preferred-username</code>, <code class="language-plaintext highlighter-rouge">x-auth-request-user</code></li>
+      <li>AWS Application Load Balancer: <code class="language-plaintext highlighter-rouge">x-amzn-oidc-accesstoken</code>, <code class="language-plaintext highlighter-rouge">x-amzn-oidc-data</code>, <code class="language-plaintext highlighter-rouge">x-amzn-oidc-identity</code></li>
+      <li>Google Cloud Identity-Aware Proxy: <code class="language-plaintext highlighter-rouge">x-goog-iap-jwt-assertion</code>, <code class="language-plaintext highlighter-rouge">x-goog-authenticated-user-email</code>,
+<code class="language-plaintext highlighter-rouge">x-goog-authenticated-user-id</code></li>
+      <li>Cloudflare Access: <code class="language-plaintext highlighter-rouge">cf-access-jwt-assertion</code>, <code class="language-plaintext highlighter-rouge">cf-access-authenticated-user-email</code></li>
+      <li>Azure App Service authentication: <code class="language-plaintext highlighter-rouge">x-ms-client-principal</code>, <code class="language-plaintext highlighter-rouge">x-ms-client-principal-id</code>,
+<code class="language-plaintext highlighter-rouge">x-ms-client-principal-idp</code>, <code class="language-plaintext highlighter-rouge">x-ms-client-principal-name</code>, <code class="language-plaintext highlighter-rouge">x-ms-token-aad-access-token</code>,
+<code class="language-plaintext highlighter-rouge">x-ms-token-aad-expires-on</code>, <code class="language-plaintext highlighter-rouge">x-ms-token-aad-id-token</code>, <code class="language-plaintext highlighter-rouge">x-ms-token-aad-refresh-token</code> (tokens of other
+identity providers are passed as <code class="language-plaintext highlighter-rouge">x-ms-token-&lt;provider&gt;-*</code> and must be added)</li>
+    </ul>
+  </li>
+  <li><strong>Browser and transport details:</strong> <code class="language-plaintext highlighter-rouge">user-agent</code>, <code class="language-plaintext highlighter-rouge">accept-language</code>, <code class="language-plaintext highlighter-rouge">sec-ch-ua</code>, <code class="language-plaintext highlighter-rouge">sec-ch-ua-mobile</code>,
+<code class="language-plaintext highlighter-rouge">sec-ch-ua-platform</code>, <code class="language-plaintext highlighter-rouge">sec-fetch-dest</code>, <code class="language-plaintext highlighter-rouge">sec-fetch-mode</code>, <code class="language-plaintext highlighter-rouge">sec-fetch-site</code>, <code class="language-plaintext highlighter-rouge">host</code>, <code class="language-plaintext highlighter-rouge">via</code>,
+<code class="language-plaintext highlighter-rouge">accept-encoding</code>, <code class="language-plaintext highlighter-rouge">cache-control</code>, <code class="language-plaintext highlighter-rouge">connection</code></li>
+</ul>
+
+<p>If your proxy or identity provider adds other headers carrying credentials or personal data, either remove
+them at the proxy before forwarding the request to the Ditto gateway (preferred), or add them to the
+blocklist of the gateway. In a configuration file, append them to the default list:</p>
+
+<div class="language-hocon highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="l">ditto.protocol.blocklist</span><span class="w"> </span><span class="err">+</span><span class="p">=</span><span class="w"> </span><span class="s2">"x-my-idp-user-id"</span><span class="w">
+</span></code></pre></div></div>
+
+<p>When configuring the list via system properties (<code class="language-plaintext highlighter-rouge">-Dditto.protocol.blocklist.0=...</code>, e.g. in the
+<code class="language-plaintext highlighter-rouge">gateway.systemProps</code> of the Helm chart), the whole list is replaced - include all default entries listed in
+<a href="https://github.com/eclipse-ditto/ditto/blob/main/internal/utils/config/src/main/resources/ditto-protocol.conf"><code class="language-plaintext highlighter-rouge">ditto-protocol.conf</code></a>.</p>
+
+<p>To make information about the requester available to subscribers on purpose, inject selected claims of the
+JWT as custom headers with <a href="installation-operating.html#openid-connect"><code class="language-plaintext highlighter-rouge">inject-claims-into-headers</code></a>
+instead of forwarding proxy headers.</p>
+
 <h3 id="7-policy-design">7. Policy design</h3>
 
 <p>Ditto’s <a href="basic-policy.html">policy import</a> mechanism is access-controlled: a subject can only import
@@ -2985,7 +3056,7 @@ a pre-production gate.</p>
                     </div>
                     <p class="notice">
                         &copy;2026 Eclipse Ditto™.
-                         Site last generated: Dec 4, 2026 <br />
+                         Site last generated: Dec 18, 2026 <br />
                     </p>
                     <div class="quickLinks">
                         <a href="https://www.eclipse.org/legal/privacy.php" target="_blank">

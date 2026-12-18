@@ -1717,6 +1717,13 @@
               
               
               
+              <li><a href="release_notes_3912.html">3.9.12</a></li>
+              
+              
+              
+              
+              
+              
               <li><a href="release_notes_3911.html">3.9.11</a></li>
               
               
@@ -2683,6 +2690,17 @@ ge(attributes/tags/floor,2)             -&gt; match
 
 <p>If not specified, results are sorted ascending by Thing ID: <code class="language-plaintext highlighter-rouge">sort(+thingId)</code>.</p>
 
+<p>A sorted result only contains Things whose sort fields you may read:</p>
+
+<ul>
+  <li>A Thing is not part of the result if you lack <code class="language-plaintext highlighter-rouge">READ</code> permission on one of its sort fields, the same as when you
+filter on that field. A Thing in which a sort field is absent sorts as <code class="language-plaintext highlighter-rouge">null</code> if you may read the closest part
+of it that exists (e.g. <code class="language-plaintext highlighter-rouge">attributes</code> for an absent attribute), otherwise it is not part of the result.</li>
+  <li>Sorting by fields with object values is not supported: a Thing whose value of a sort field is a JSON object (or
+an array containing one) is not part of the result.</li>
+  <li>Sorting by <code class="language-plaintext highlighter-rouge">thingId</code> and <code class="language-plaintext highlighter-rouge">namespace</code> is not restricted.</li>
+</ul>
+
 <h3 id="paging-with-cursor">Paging with cursor</h3>
 
 <p>The <code class="language-plaintext highlighter-rouge">size</code> option limits results per response:</p>
@@ -2768,7 +2786,7 @@ paging</a> instead.</div>
                     </div>
                     <p class="notice">
                         &copy;2026 Eclipse Ditto™.
-                         Site last generated: Dec 4, 2026 <br />
+                         Site last generated: Dec 18, 2026 <br />
                     </p>
                     <div class="quickLinks">
                         <a href="https://www.eclipse.org/legal/privacy.php" target="_blank">

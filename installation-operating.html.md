@@ -90,11 +90,11 @@ things:
 Each Ditto microservice has many configuration options (timeouts, cache sizes, etc.).
 
 To review all available options and their defaults, see the configuration files:
-* Policies: [policies.conf](https://github.com/eclipse-ditto/ditto/blob/master/policies/service/src/main/resources/policies.conf)
-* Things: [things.conf](https://github.com/eclipse-ditto/ditto/blob/master/things/service/src/main/resources/things.conf)
-* Things-Search: [things-search.conf](https://github.com/eclipse-ditto/ditto/blob/master/thingsearch/service/src/main/resources/search.conf)
-* Connectivity: [connectivity.conf](https://github.com/eclipse-ditto/ditto/blob/master/connectivity/service/src/main/resources/connectivity.conf)
-* Gateway: [gateway.conf](https://github.com/eclipse-ditto/ditto/blob/master/gateway/service/src/main/resources/gateway.conf)
+* Policies: [policies.conf](https://github.com/eclipse-ditto/ditto/blob/main/policies/service/src/main/resources/policies.conf)
+* Things: [things.conf](https://github.com/eclipse-ditto/ditto/blob/main/things/service/src/main/resources/things.conf)
+* Things-Search: [things-search.conf](https://github.com/eclipse-ditto/ditto/blob/main/thingsearch/service/src/main/resources/search.conf)
+* Connectivity: [connectivity.conf](https://github.com/eclipse-ditto/ditto/blob/main/connectivity/service/src/main/resources/connectivity.conf)
+* Gateway: [gateway.conf](https://github.com/eclipse-ditto/ditto/blob/main/gateway/service/src/main/resources/gateway.conf)
 
 When you see `${?UPPER_CASE_ENV_NAME}` in the configuration files, you can override the default value
 by setting that environment variable when running the container.
@@ -168,7 +168,9 @@ Since Ditto 3.8.0, it is in addition possible to configure `inject-claims-into-h
 takes a map of HTTP header names to JWT claim placeholders. Valid JWT tokens will be resolved and added to the headers
 of the command as custom headers.  
 Ditto by default forwards custom headers and preserves them, e.g. when forwarding a [message](basic-messages.html) or
-when emitting an [event](basic-signals-event.html) after a command changes a thing.  
+when emitting an [event](basic-signals-event.html) after a command changes a thing. Request headers carrying credentials
+or the identity of the requester, e.g. cookies or headers added by reverse proxies, are not forwarded, see
+[Request headers forwarded with commands](operating-security-hardening.html#request-headers-forwarded-with-commands).  
 Using `inject-claims-into-headers`, it e.g. is possible to add the email address of the authenticated user as a custom
 header to a command so that e.g. in logging it can be determined which user caused a change.
 
@@ -277,11 +279,11 @@ or you can use the java standard library
         javax.crypto.SecretKey aes256SymetricKey = keyGen.generateKey();
 ```
 or use a convenience method already available
-at [EncryptorAesGcm.generateAESKeyAsString()](https://github.com/eclipse-ditto/ditto/blob/master/connectivity/service/src/main/java/org/eclipse/ditto/connectivity/service/util/EncryptorAesGcm.java#L100)
+at [EncryptorAesGcm.generateAESKeyAsString()](https://github.com/eclipse-ditto/ditto/blob/main/connectivity/service/src/main/java/org/eclipse/ditto/connectivity/service/util/EncryptorAesGcm.java#L100)
 
 The key must be **256-bit [Base64-encoded with url-safe alphabet](https://www.rfc-editor.org/rfc/rfc4648#section-5) using the UTF-8** charset.
 This is done already by the convenience method mentioned
-above ([EncryptorAesGcm.generateAESKeyAsString()](https://github.com/eclipse-ditto/ditto/blob/master/connectivity/service/src/main/java/org/eclipse/ditto/connectivity/service/util/EncryptorAesGcm.java#L100)
+above ([EncryptorAesGcm.generateAESKeyAsString()](https://github.com/eclipse-ditto/ditto/blob/main/connectivity/service/src/main/java/org/eclipse/ditto/connectivity/service/util/EncryptorAesGcm.java#L100)
 
 #### Fields config
 The fields to be encrypted are configurable as json pointers and the default ones are:
@@ -302,7 +304,7 @@ Values that are valid URIs are treated specially and only the password of the us
 encrypted.
 
 Configuration can be seen at [Ditto service configuration files](#ditto-configuration) in
-the [connectivity.conf](https://github.com/eclipse-ditto/ditto/blob/master/connectivity/service/src/main/resources/connectivity.conf)
+the [connectivity.conf](https://github.com/eclipse-ditto/ditto/blob/main/connectivity/service/src/main/resources/connectivity.conf)
 at "ditto.connectivity.connection.encryption" section of the config.
 
 If at some point encryption is decided to be disabled the symmetric key is important to be kept in the
@@ -669,7 +671,7 @@ the JWT claims or HTTP headers present in the request. This provides a cheap enf
 before policy-based access control is evaluated.
 
 Namespace access control is configured via `ditto.gateway.authentication.namespace-access` in
-[gateway.conf](https://github.com/eclipse/ditto/blob/master/gateway/service/src/main/resources/gateway.conf).
+[gateway.conf](https://github.com/eclipse-ditto/ditto/blob/main/gateway/service/src/main/resources/gateway.conf).
 
 ### How it works
 
@@ -839,7 +841,7 @@ e.g. a [WebSocket session](httpapi-protocol-bindings-websocket.html#enrichment))
 Those retrieved `extraFields` are additionally cached, so also require some memory as well.
 
 If for a Ditto installation the `extraFields` are known upfront and will not change dynamically, it is possible to configure
-them in the [things.conf](https://github.com/eclipse/ditto/blob/master/things/service/src/main/resources/things.conf).
+them in the [things.conf](https://github.com/eclipse-ditto/ditto/blob/main/things/service/src/main/resources/things.conf).
 
 This configuration is something for power operators of Ditto, needing to reduce resources and improving resiliency by
 reducing internal lookups.
@@ -1219,7 +1221,7 @@ To put it in a nutshell, Ditto reports:
     * mapping times
 
 Have a look at the 
-[example Grafana dashboards](https://github.com/eclipse-ditto/ditto/tree/master/deployment/operations/grafana-dashboards)
+[example Grafana dashboards](https://github.com/eclipse-ditto/ditto/tree/main/deployment/operations/grafana-dashboards)
 and build and share new ones back to the Ditto community.
 
 ### Operator defined custom metrics
@@ -1637,14 +1639,14 @@ Piggyback commands can be used for managing policies, e.g. in order to create, r
 "devops" (super) user.
 
 All 
-[PolicyCommand](https://github.com/eclipse-ditto/ditto/blob/master/policies/model/src/main/java/org/eclipse/ditto/policies/model/signals/commands/PolicyCommand.java)s
+[PolicyCommand](https://github.com/eclipse-ditto/ditto/blob/main/policies/model/src/main/java/org/eclipse/ditto/policies/model/signals/commands/PolicyCommand.java)s
 may be sent via piggyback - however be aware that the internal JSON representation of the policy commands must be used 
 and not the [Ditto Protocol](protocol-specification-policies.html).
 
 The internal JSON representation can be found in the code, e.g. defined in the static `fromJson` methods of the commands.
 
 Example piggyback for 
-[CreatePolicy](https://github.com/eclipse-ditto/ditto/blob/master/policies/model/src/main/java/org/eclipse/ditto/policies/model/signals/commands/modify/CreatePolicy.java):
+[CreatePolicy](https://github.com/eclipse-ditto/ditto/blob/main/policies/model/src/main/java/org/eclipse/ditto/policies/model/signals/commands/modify/CreatePolicy.java):
 ```json
 {
   "targetActorSelection": "/system/sharding/policy",
@@ -1666,7 +1668,7 @@ Example piggyback for
 ```
 
 Example piggyback for 
-[RetrievePolicy](https://github.com/eclipse-ditto/ditto/blob/master/policies/model/src/main/java/org/eclipse/ditto/policies/model/signals/commands/query/RetrievePolicy.java):
+[RetrievePolicy](https://github.com/eclipse-ditto/ditto/blob/main/policies/model/src/main/java/org/eclipse/ditto/policies/model/signals/commands/query/RetrievePolicy.java):
 ```json
 {
   "targetActorSelection": "/system/sharding/policy",
@@ -1688,14 +1690,14 @@ Piggyback commands can be used for managing things, e.g. in order to create, ret
 "devops" (super) user.
 
 All
-[ThingCommand](https://github.com/eclipse-ditto/ditto/blob/master/things/model/src/main/java/org/eclipse/ditto/things/model/signals/commands/ThingCommand.java)s
+[ThingCommand](https://github.com/eclipse-ditto/ditto/blob/main/things/model/src/main/java/org/eclipse/ditto/things/model/signals/commands/ThingCommand.java)s
 may be sent via piggyback - however be aware that the internal JSON representation of the thing commands must be used
 and not the [Ditto Protocol](protocol-specification-things.html).
 
 The internal JSON representation can be found in the code, e.g. defined in the static `fromJson` methods of the commands.
 
 Example piggyback for
-[CreateThing](https://github.com/eclipse-ditto/ditto/blob/master/things/model/src/main/java/org/eclipse/ditto/things/model/signals/commands/modify/CreateThing.java):
+[CreateThing](https://github.com/eclipse-ditto/ditto/blob/main/things/model/src/main/java/org/eclipse/ditto/things/model/signals/commands/modify/CreateThing.java):
 ```json
 {
   "targetActorSelection": "/system/sharding/thing",
@@ -1715,7 +1717,7 @@ Example piggyback for
 ```
 
 Example piggyback for
-[RetrieveThing](https://github.com/eclipse-ditto/ditto/blob/master/things/model/src/main/java/org/eclipse/ditto/things/model/signals/commands/query/RetrieveThing.java):
+[RetrieveThing](https://github.com/eclipse-ditto/ditto/blob/main/things/model/src/main/java/org/eclipse/ditto/things/model/signals/commands/query/RetrieveThing.java):
 ```json
 {
   "targetActorSelection": "/system/sharding/thing",
@@ -1743,9 +1745,9 @@ Ditto deletes unnecessary events and snapshots in the background according to da
 ##### Configuration of background cleanup
 
 The background cleanup configuration is available for:
-* Policies: [policies.conf](https://github.com/eclipse/ditto/blob/master/policies/service/src/main/resources/policies.conf)
-* Things: [things.conf](https://github.com/eclipse/ditto/blob/master/things/service/src/main/resources/things.conf)
-* Connectivity: [connectivity.conf](https://github.com/eclipse/ditto/blob/master/connectivity/service/src/main/resources/connectivity.conf)
+* Policies: [policies.conf](https://github.com/eclipse-ditto/ditto/blob/main/policies/service/src/main/resources/policies.conf)
+* Things: [things.conf](https://github.com/eclipse-ditto/ditto/blob/main/things/service/src/main/resources/things.conf)
+* Connectivity: [connectivity.conf](https://github.com/eclipse-ditto/ditto/blob/main/connectivity/service/src/main/resources/connectivity.conf)
 
 And has the following config parameters:
 ```hocon

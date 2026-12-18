@@ -1717,6 +1717,13 @@
               
               
               
+              <li><a href="release_notes_3912.html">3.9.12</a></li>
+              
+              
+              
+              
+              
+              
               <li><a href="release_notes_3911.html">3.9.11</a></li>
               
               
@@ -2805,6 +2812,12 @@ At runtime, the permissions are propagated down to all Thing sub-entities.
 part only.</li>
       <li>In case you omit a subject at top-level but grant permission at a sub-entity, the subject can access the lower
 part only (and the Thing ID).</li>
+      <li>Permissions on sub-entities apply to the fields of JSON objects. Array indexes are not part of the path: a
+permission on e.g. <code class="language-plaintext highlighter-rouge">thing:/attributes/users/name</code> applies to the <code class="language-plaintext highlighter-rouge">name</code> field of every JSON object in the
+<code class="language-plaintext highlighter-rouge">users</code> array, and a permission on an array element such as <code class="language-plaintext highlighter-rouge">thing:/attributes/tags/0</code> applies to nothing.
+A string, number, boolean or <code class="language-plaintext highlighter-rouge">null</code> value can only be read completely: read permission granted only on a path
+<em>below</em> such a value - e.g. on <code class="language-plaintext highlighter-rouge">thing:/attributes/location/city</code> while <code class="language-plaintext highlighter-rouge">location</code> is a string in a Thing - does
+not allow reading the value. The same applies to such values in arrays.</li>
     </ul>
   </li>
 </ul>
@@ -3078,6 +3091,16 @@ If the field is omitted or empty, the entry applies to all Thing/Policy namespac
 <p>If an entry should apply to both the base namespace and all nested namespaces, both patterns must be specified:
 <code class="language-plaintext highlighter-rouge">["com.acme", "com.acme.*"]</code>.</p>
 
+<p>For a Policy, the namespace of the Policy itself is matched, also for entries it imports from Policies in other
+namespaces: an imported entry with <code class="language-plaintext highlighter-rouge">"namespaces": ["org.example"]</code> grants nothing on an importing Policy in the
+namespace <code class="language-plaintext highlighter-rouge">com.acme</code>. This applies to revokes as well: a <code class="language-plaintext highlighter-rouge">revoke</code> on <code class="language-plaintext highlighter-rouge">policy:/…</code> in such an entry does not restrict
+access to the Policy either. In the same way, importing entries of a Policy, or seeing them in the resolved view of an
+importing Policy, requires <code class="language-plaintext highlighter-rouge">READ</code> on them from entries which apply to the namespace of the imported Policy.</p>
+
+<p>As one entry applies its <code class="language-plaintext highlighter-rouge">thing:/</code> and <code class="language-plaintext highlighter-rouge">policy:/</code> permissions with the same <code class="language-plaintext highlighter-rouge">namespaces</code>, a subject which needs
+permissions on a Policy in another namespace than the Things it may access (for example <code class="language-plaintext highlighter-rouge">policy:/</code> READ to create
+Things referencing that Policy) needs a separate entry for them, whose <code class="language-plaintext highlighter-rouge">namespaces</code> match the namespace of the Policy.</p>
+
 <p>This is useful for multi-tenant setups where one policy should protect Things from several tenants, but a specific
 entry should only grant access for one tenant subtree.</p>
 
@@ -3321,7 +3344,9 @@ reactor, cooling, and safety logs — all defined centrally. If the organization
 <p>A subject creating or modifying a policy with policy imports must have the following permissions:</p>
 <ul>
   <li>permission on the <em>importing policy</em> to <code class="language-plaintext highlighter-rouge">WRITE</code> the modified policy import or policy imports</li>
-  <li>permission on the <em>imported policy</em> to <code class="language-plaintext highlighter-rouge">READ</code> entries that are implicitly or explicitly referenced in the policy imports</li>
+  <li>permission on the <em>imported policy</em> to <code class="language-plaintext highlighter-rouge">READ</code> entries that are implicitly or explicitly referenced in the policy imports;
+if an import references no entries at all (the imported policy has no <code class="language-plaintext highlighter-rouge">implicit</code> entries and the import names no
+entries), <code class="language-plaintext highlighter-rouge">READ</code> permission on at least one entry of the imported policy is required</li>
 </ul>
 
 <p>The entries of the importing policy and the entries of the imported policy are merged at runtime and evaluated as if the entries were defined in one single policy. The same rules for the evaluation of grant/revoke permissions apply to imported entries in the same way as for entries defined in the importing policy itself. This also means that changes to an imported policy are reflected in all policies that import it. For direct access to the entities protected by a policy (things, policies, …) via e.g. HTTP this happens instantaneously. When searching things it may take some time to sync the changes as the search index is <a href="basic-search.html#consistency">eventually consistent</a>. This is particularly the case if the changed policy is imported by a large number of other policies.</p>
@@ -3643,7 +3668,9 @@ the root resources.</p>
     <a href="http-api-doc.html?urls.primaryName=api2">interactive HTTP API documentation</a> and adapt it to your needs.</div>
 
 <p>In case of fine-grained access on Things, keep an eye on your actual Thing structure to make sure that all paths will be
-granted or revoked the permissions your use case is supposed to support.</p>
+granted or revoked the permissions your use case is supposed to support. In particular, permissions on paths below a
+string, number, boolean or <code class="language-plaintext highlighter-rouge">null</code> value, and permissions on array elements (e.g. <code class="language-plaintext highlighter-rouge">thing:/attributes/tags/0</code>), do not
+grant access to that value.</p>
 
 <h2 id="example-2">Example</h2>
 
@@ -3771,7 +3798,7 @@ query parameter.</li>
                     </div>
                     <p class="notice">
                         &copy;2026 Eclipse Ditto™.
-                         Site last generated: Dec 4, 2026 <br />
+                         Site last generated: Dec 18, 2026 <br />
                     </p>
                     <div class="quickLinks">
                         <a href="https://www.eclipse.org/legal/privacy.php" target="_blank">
